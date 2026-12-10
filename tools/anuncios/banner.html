@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8" />
+        <!--
+            Anuncio de Serialo para redes (Facebook, Instagram, LinkedIn). render.js lo captura en PNG:
+            ?formato=horizontal (1200×628), cuadrado (1080×1080) o vertical (1080×1920).
+            Empresas y montos son ficticios (regla 8 de CLAUDE.md).
+        -->
+        <link rel="preconnect" href="https://fonts.bunny.net" />
+        <link
+            rel="stylesheet"
+            href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600,700&display=swap"
+        />
+        <style>
+            :root {
+                --marca: #2558a8;
+                --marca-osc: #0f2445;
+                --marca-claro: #eef4fc;
+                --celeste: #7fcbe8;
+                --ambar: #f5b301;
+                --tinta: #0f1b2d;
+                --gris: #64748b;
+                --verde: #16a34a;
+            }
+            * {
+                box-sizing: border-box;
+                margin: 0;
+            }
+            body {
+                font-family: 'Instrument Sans', system-ui, sans-serif;
+                color: #fff;
+                background: var(--marca-osc);
+                overflow: hidden;
+            }
+            .lienzo {
+                position: relative;
+                overflow: hidden;
+                background:
+                    radial-gradient(
+                        circle at 85% 15%,
+                        rgba(127, 203, 232, 0.28),
+                        transparent 45%
+                    ),
+                    radial-gradient(
+                        circle at 10% 95%,
+                        rgba(37, 88, 168, 0.55),
+                        transparent 50%
+                    ),
+                    linear-gradient(135deg, #163565 0%, #0f2445 70%);
+                display: grid;
+            }
+            /* Cuadrícula tenue de hoja de cálculo que "se queda atrás" */
+            .lienzo::before {
+                content: '';
+                position: absolute;
+                inset: 0;
+                background-image:
+                    linear-gradient(
+                        rgba(255, 255, 255, 0.05) 1px,
+                        transparent 1px
+                    ),
+                    linear-gradient(
+                        90deg,
+                        rgba(255, 255, 255, 0.05) 1px,
+                        transparent 1px
+                    );
+                background-size: 64px 28px;
+                mask-image: linear-gradient(90deg, #000 0%, transparent 55%);
+            }
+            .texto {
+                position: relative;
+                z-index: 2;
+                display: flex;
+                flex-direction: column;
+            }
+            .marca {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                font-weight: 700;
+                letter-spacing: -0.3px;
+            }
+            .marca small {
+                display: block;
+                font-weight: 500;
+                color: var(--celeste);
+                letter-spacing: 0;
+            }
+            h1 {
+                font-weight: 700;
+                letter-spacing: -1px;
+                line-height: 1.05;
+            }
+            h1 .tachado {
+                position: relative;
+                color: #9fd3b0;
+                white-space: nowrap;
+            }
+            h1 .tachado::after {
+                content: '';
+                position: absolute;
+                left: -4px;
+                right: -4px;
+                top: 54%;
+                height: 0.09em;
+                background: var(--ambar);
+                transform: rotate(-4deg);
+                border-radius: 4px;
+            }
+            .sub {
+                color: #cbd5e1;
+                line-height: 1.35;
+            }
+            .sub b {
+                color: #fff;
+                font-weight: 600;
+            }
+            .cta {
+                display: inline-flex;
+                align-items: center;
+                gap: 10px;
+                align-self: flex-start;
+                background: var(--ambar);
+                color: var(--tinta);
+                font-weight: 700;
+                border-radius: 999px;
+                box-shadow: 0 10px 30px rgba(245, 179, 1, 0.3);
+            }
+            .web {
+                color: var(--celeste);
+                font-weight: 600;
+            }
+
+            /* Ventana del sistema */
+            .escena {
+                position: relative;
+                z-index: 1;
+            }
+            .ventana {
+                position: absolute;
+                background: #fff;
+                color: var(--tinta);
+                border-radius: 16px;
+                box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+                overflow: hidden;
+                display: grid;
+                grid-template-columns: 30% 1fr;
+            }
+            .barra {
+                grid-column: 1 / -1;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                padding: 10px 14px;
+                background: #f1f5f9;
+                border-bottom: 1px solid #e2e8f0;
+            }
+            .barra i {
+                width: 10px;
+                height: 10px;
+                border-radius: 50%;
+                background: #cbd5e1;
+            }
+            .lateral {
+                background: var(--marca-claro);
+                padding: 16px 12px;
+                border-right: 1px solid #dbe7f8;
+            }
+            .lateral h4 {
+                font-size: 11px;
+                text-transform: uppercase;
+                letter-spacing: 0.6px;
+                color: var(--gris);
+                margin-bottom: 10px;
+            }
+            .emp {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 8px;
+                border-radius: 8px;
+                font-size: 13px;
+                font-weight: 500;
+                margin-bottom: 4px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .emp span {
+                width: 26px;
+                height: 26px;
+                flex: none;
+                border-radius: 7px;
+                display: grid;
+                place-items: center;
+                font-size: 11px;
+                font-weight: 700;
+                color: #fff;
+            }
+            .emp.activa {
+                background: #fff;
+                box-shadow: 0 2px 8px rgba(15, 36, 69, 0.08);
+                font-weight: 700;
+            }
+            .contenido {
+                padding: 18px 20px;
+            }
+            .titulo {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 14px;
+            }
+            .titulo h3 {
+                font-size: 17px;
+            }
+            .titulo p {
+                font-size: 12px;
+                color: var(--gris);
+            }
+            .estado {
+                font-size: 11px;
+                font-weight: 700;
+                color: var(--verde);
+                background: #dcfce7;
+                padding: 4px 10px;
+                border-radius: 999px;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 12.5px;
+                font-variant-numeric: tabular-nums;
+            }
+            th {
+                text-align: left;
+                font-size: 10.5px;
+                text-transform: uppercase;
+                letter-spacing: 0.4px;
+                color: var(--gris);
+                font-weight: 600;
+                padding: 6px 6px;
+                border-bottom: 1px solid #e2e8f0;
+            }
+            td {
+                padding: 8px 6px;
+                border-bottom: 1px solid #f1f5f9;
+            }
+            th.n,
+            td.n {
+                text-align: right;
+            }
+            td.neto {
+                font-weight: 700;
+            }
+            tfoot td {
+                font-weight: 700;
+                border-top: 2px solid #e2e8f0;
+                border-bottom: 0;
+            }
+            /* Archivos listos */
+            .chips {
+                position: absolute;
+                z-index: 3;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .chip {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                background: #fff;
+                color: var(--tinta);
+                font-weight: 600;
+                border-radius: 12px;
+                padding: 10px 16px 10px 10px;
+                box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+                white-space: nowrap;
+            }
+            .chip .ic {
+                width: 30px;
+                height: 30px;
+                border-radius: 8px;
+                display: grid;
+                place-items: center;
+                color: #fff;
+                font-size: 15px;
+                font-weight: 700;
+            }
+            .chip small {
+                display: block;
+                font-size: 11px;
+                color: var(--gris);
+                font-weight: 500;
+            }
+            .ok {
+                margin-left: 6px;
+                color: var(--verde);
+                font-weight: 700;
+            }
+
+            /* ── Horizontal 1200×628 ── */
+            .horizontal {
+                width: 1200px;
+                height: 628px;
+                grid-template-columns: 540px 1fr;
+            }
+            .horizontal .texto {
+                padding: 48px 0 44px 56px;
+                gap: 22px;
+            }
+            .horizontal .marca {
+                font-size: 22px;
+            }
+            .horizontal .marca small {
+                font-size: 14px;
+            }
+            .horizontal h1 {
+                font-size: 50px;
+                margin-top: 10px;
+            }
+            .horizontal .sub {
+                font-size: 20px;
+                max-width: 450px;
+            }
+            .horizontal .cta {
+                font-size: 19px;
+                padding: 15px 28px;
+                margin-top: auto;
+            }
+            .horizontal .web {
+                font-size: 16px;
+            }
+            .horizontal .ventana {
+                width: 600px;
+                height: 400px;
+                left: 40px;
+                top: 104px;
+                transform: rotate(-2deg);
+            }
+            .horizontal .chips {
+                right: 28px;
+                bottom: 40px;
+                font-size: 14px;
+            }
+
+            /* ── Cuadrado 1080×1080 ── */
+            .cuadrado {
+                width: 1080px;
+                height: 1080px;
+                grid-template-rows: auto 1fr;
+            }
+            .cuadrado .texto {
+                padding: 64px 72px 0;
+                gap: 22px;
+            }
+            .cuadrado .marca {
+                font-size: 26px;
+            }
+            .cuadrado .marca small {
+                font-size: 16px;
+            }
+            .cuadrado h1 {
+                font-size: 68px;
+                margin-top: 14px;
+            }
+            .cuadrado .sub {
+                font-size: 26px;
+                max-width: 860px;
+            }
+            .cuadrado .pie {
+                position: absolute;
+                z-index: 4;
+                left: 72px;
+                bottom: 60px;
+                display: flex;
+                align-items: center;
+                gap: 24px;
+            }
+            .cuadrado .cta {
+                font-size: 24px;
+                padding: 18px 34px;
+            }
+            .cuadrado .web {
+                font-size: 22px;
+            }
+            .cuadrado .ventana {
+                width: 760px;
+                height: 440px;
+                left: 72px;
+                top: 20px;
+                transform: rotate(-2deg);
+            }
+            .cuadrado .chips {
+                right: 48px;
+                bottom: 150px;
+                font-size: 16px;
+            }
+
+            /* ── Vertical 1080×1920 (historias / reels) ── */
+            .vertical {
+                width: 1080px;
+                height: 1920px;
+                grid-template-rows: auto 1fr;
+            }
+            .vertical .texto {
+                padding: 150px 80px 0;
+                gap: 30px;
+            }
+            .vertical .marca {
+                font-size: 32px;
+            }
+            .vertical .marca small {
+                font-size: 20px;
+            }
+            .vertical h1 {
+                font-size: 92px;
+                margin-top: 30px;
+            }
+            .vertical .sub {
+                font-size: 36px;
+            }
+            .vertical .pie {
+                position: absolute;
+                z-index: 4;
+                left: 0;
+                right: 0;
+                bottom: 200px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 26px;
+            }
+            .vertical .cta {
+                align-self: center;
+                font-size: 36px;
+                padding: 26px 52px;
+            }
+            .vertical .web {
+                font-size: 30px;
+            }
+            .vertical .ventana {
+                width: 900px;
+                height: 440px;
+                left: 90px;
+                top: 80px;
+                transform: rotate(-2deg) scale(1.02);
+            }
+            .vertical .chips {
+                right: 70px;
+                bottom: 640px;
+                font-size: 24px;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="lienzo" class="lienzo">
+            <div class="texto">
+                <div class="marca">
+                    <svg
+                        width="48"
+                        height="48"
+                        viewBox="0 0 32 32"
+                        id="logo"
+                    ></svg>
+                    <div>
+                        Serialo Planillas<small>Para estudios contables</small>
+                    </div>
+                </div>
+                <h1>
+                    ¿Aún llevas tus planillas en
+                    <span class="tachado">Excel</span>?
+                </h1>
+                <p class="sub">
+                    Todas las empresas de tus clientes en un solo sistema.
+                    <b>Boletas, PLAME y AFPnet</b> listos para subir.
+                </p>
+                <div class="pie">
+                    <span class="cta">Pide tu cuenta de prueba →</span>
+                    <span class="web">impulso.cfd</span>
+                </div>
+            </div>
+            <div class="escena">
+                <div class="ventana">
+                    <div class="barra"><i></i><i></i><i></i></div>
+                    <div class="lateral">
+                        <h4>Tus empresas</h4>
+                        <div class="emp activa">
+                            <span style="background: #2558a8">IE</span
+                            >Inversiones Ejemplo
+                        </div>
+                        <div class="emp">
+                            <span style="background: #0e9f6e">AN</span>Agro
+                            Norte
+                        </div>
+                        <div class="emp">
+                            <span style="background: #d97706">TA</span
+                            >Transportes Andes
+                        </div>
+                        <div class="emp">
+                            <span style="background: #7c3aed">BC</span>Bodega
+                            Central
+                        </div>
+                        <div class="emp">
+                            <span style="background: #db2777">CS</span>Clínica
+                            Sol
+                        </div>
+                    </div>
+                    <div class="contenido">
+                        <div class="titulo">
+                            <div>
+                                <h3>Planilla · Noviembre 2026</h3>
+                                <p>Régimen general · 10 trabajadores</p>
+                            </div>
+                            <span class="estado">✓ Calculada</span>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Trabajador</th>
+                                    <th>Pensión</th>
+                                    <th class="n">Ingresos</th>
+                                    <th class="n">Neto</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Alvarado R.</td>
+                                    <td>AFP</td>
+                                    <td class="n">1,500.00</td>
+                                    <td class="n neto">1,325.40</td>
+                                </tr>
+                                <tr>
+                                    <td>Bravo M.</td>
+                                    <td>ONP</td>
+                                    <td class="n">1,830.47</td>
+                                    <td class="n neto">1,592.51</td>
+                                </tr>
+                                <tr>
+                                    <td>Cárdenas L.</td>
+                                    <td>AFP</td>
+                                    <td class="n">1,746.67</td>
+                                    <td class="n neto">1,543.33</td>
+                                </tr>
+                                <tr>
+                                    <td>Delgado P.</td>
+                                    <td>ONP</td>
+                                    <td class="n">2,200.00</td>
+                                    <td class="n neto">1,914.00</td>
+                                </tr>
+                                <tr>
+                                    <td>Espinoza T.</td>
+                                    <td>AFP</td>
+                                    <td class="n">1,130.00</td>
+                                    <td class="n neto">998.42</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="chips">
+                <div class="chip">
+                    <span class="ic" style="background: #dc2626">B</span>
+                    <div>
+                        10 boletas en PDF<small
+                            >Una por hoja, o por correo</small
+                        >
+                    </div>
+                    <span class="ok">✓</span>
+                </div>
+                <div class="chip">
+                    <span class="ic" style="background: #2558a8">S</span>
+                    <div>PLAME<small>.rem · .jor · .snl</small></div>
+                    <span class="ok">✓</span>
+                </div>
+                <div class="chip">
+                    <span class="ic" style="background: #0e9f6e">A</span>
+                    <div>AFPnet<small>Listo para subir</small></div>
+                    <span class="ok">✓</span>
+                </div>
+            </div>
+        </div>
+        <script>
+            const formato =
+                new URLSearchParams(location.search).get('formato') ??
+                'horizontal';
+            document.getElementById('lienzo').classList.add(formato);
+            // En horizontal el pie va dentro del texto (al fondo de la columna); en los otros, abajo del lienzo.
+            const logo = document.getElementById('logo');
+            const ang = [0, 45, 90, 135, 180, 225, 270, 315];
+            logo.innerHTML = `<rect width="32" height="32" rx="7" fill="#2558a8"/><g fill="#7fcbe8">${ang.map((a) => `<rect x="9.4" y="7.6" width="3.2" height="4.4" rx="0.7" transform="rotate(${a} 11 16)"/>`).join('')}<circle cx="11" cy="16" r="5.4"/></g><circle cx="11" cy="16" r="2.3" fill="#2558a8"/><g fill="#fff"><rect x="20.4" y="9.5" width="1.6" height="13" rx=".4"/><rect x="23" y="9.5" width=".9" height="13" rx=".3"/><rect x="24.8" y="9.5" width="1.9" height="13" rx=".4"/><rect x="27.5" y="9.5" width=".9" height="13" rx=".3"/></g>`;
+            if (formato !== 'horizontal') {
+                document
+                    .getElementById('lienzo')
+                    .appendChild(document.querySelector('.pie'));
+            } else {
+                document.querySelector('.pie').style.cssText =
+                    'margin-top:auto;display:flex;align-items:center;gap:20px';
+                document.querySelector('.cta').style.marginTop = '0';
+            }
+        </script>
+    </body>
+</html>
